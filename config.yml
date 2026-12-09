@@ -7,10 +7,13 @@ http:
   heartbeat_seconds: 30
 
 gemini:
-  api_key: '' # Set via environment variable GEMINI_API_KEY
-  model_name: 'gemini-3.8-flash'
+  api_key: '' # Set via environment variable GEMINI_API_KEY (not used when use_vertex_ai is true)
+  use_vertex_ai: false # Set via environment variable GOOGLE_GENAI_USE_VERTEXAI
+  project: '' # Google Cloud project ID for Vertex AI (set via GOOGLE_CLOUD_PROJECT)
+  location: 'global' # Vertex AI location (set via GOOGLE_CLOUD_LOCATION)
+  model_name: 'gemini-4-hydrogen'
   max_tokens: 5000
-  thinking_level: 'MEDIUM' # For Gemini 3 series: MINIMAL, LOW, MEDIUM, HIGH
+  thinking_level: 'MEDIUM' # For Gemini 3.x and later: MINIMAL, LOW, MEDIUM, HIGH (Gemini 4 models do not support MINIMAL)
   query_template: |
     <constraint>
       # Role Setting

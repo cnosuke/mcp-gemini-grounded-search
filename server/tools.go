@@ -35,7 +35,7 @@ func registerSearchTool(m *server.MCPServer, s *searcher.Searcher) error {
 			mcp.Description(fmt.Sprintf("Maximum number of tokens for the response (default: %d)", s.DefaultMaxTokens)),
 		),
 		mcp.WithString("thinking_level",
-			mcp.Description("Thinking level for the model (optional, overrides server default)"),
+			mcp.Description("Thinking level for the model (optional, overrides server default; Gemini 4 models do not support MINIMAL)"),
 			mcp.Enum("MINIMAL", "LOW", "MEDIUM", "HIGH"),
 		),
 	)

@@ -3,7 +3,8 @@ module github.com/cnosuke/mcp-gemini-grounded-search
 go 1.27.0
 
 require (
-	github.com/cnosuke/go-gemini-grounded-search v1.6.0
+	cloud.google.com/go/auth v0.23.2
+	github.com/cnosuke/go-gemini-grounded-search v1.7.0
 	github.com/knadh/koanf/parsers/yaml v1.1.0
 	github.com/knadh/koanf/providers/confmap v1.0.0
 	github.com/knadh/koanf/providers/file v1.2.1
@@ -11,11 +12,12 @@ require (
 	github.com/mark3labs/mcp-go v0.44.0
 	github.com/urfave/cli/v3 v3.11.0
 	go.uber.org/zap v1.27.1
+	google.golang.org/genai v1.71.0
+	google.golang.org/grpc v1.83.2
 )
 
 require (
 	cloud.google.com/go v0.123.0 // indirect
-	cloud.google.com/go/auth v0.23.2 // indirect
 	cloud.google.com/go/compute/metadata v0.9.0 // indirect
 	github.com/bahlo/generic-list-go v0.2.0 // indirect
 	github.com/buger/jsonparser v1.1.1 // indirect
@@ -51,9 +53,7 @@ require (
 	golang.org/x/sys v0.47.0 // indirect
 	golang.org/x/text v0.41.0 // indirect
 	google.golang.org/api v0.297.0 // indirect
-	google.golang.org/genai v1.71.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260904194346-d0f1323225a4 // indirect
-	google.golang.org/grpc v1.83.2 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
