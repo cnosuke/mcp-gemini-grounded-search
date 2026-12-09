@@ -44,10 +44,13 @@ Configuration priority: **defaults → config.yml → env vars**
 
 | Env Var | Config Key | Notes |
 |---------|-----------|-------|
-| `GEMINI_API_KEY` | `gemini.api_key` | Required |
-| `GEMINI_MODEL_NAME` | `gemini.model_name` | Default: `gemini-3.8-flash` |
+| `GEMINI_API_KEY` | `gemini.api_key` | Required unless Vertex AI is enabled |
+| `GOOGLE_GENAI_USE_VERTEXAI` | `gemini.use_vertex_ai` | `true` / `false` — use Vertex AI with ADC instead of API key (fails fast on invalid) |
+| `GOOGLE_CLOUD_PROJECT` | `gemini.project` | Google Cloud project ID (required when Vertex AI is enabled) |
+| `GOOGLE_CLOUD_LOCATION` | `gemini.location` | Default: `global` (required when Vertex AI is enabled) |
+| `GEMINI_MODEL_NAME` | `gemini.model_name` | Default: `gemini-4-hydrogen` |
 | `GEMINI_MAX_TOKENS` | `gemini.max_tokens` | Default: 5000 |
-| `GEMINI_THINKING_LEVEL` | `gemini.thinking_level` | MINIMAL/LOW/MEDIUM/HIGH (Gemini 3.x series) |
+| `GEMINI_THINKING_LEVEL` | `gemini.thinking_level` | MINIMAL/LOW/MEDIUM/HIGH (Gemini 3.x and later; Gemini 4 does not support MINIMAL) |
 | `GEMINI_THINKING_BUDGET` | `gemini.thinking_budget` | Token count (Gemini 2.5 series) — fails fast on invalid |
 | `GEMINI_QUERY_TEMPLATE` | `gemini.query_template` | Must contain `%s` placeholder |
 | `HTTP_PORT` | `http.port` | Default: 8080 |

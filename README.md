@@ -15,8 +15,8 @@ MCP Gemini Grounded Search is a Go-based MCP server that provides grounded searc
 
 For local development:
 
-- Go 1.24 or later
-- Gemini API key
+- Go 1.27 or later
+- Either a Gemini API key, or a Google Cloud project with Vertex AI enabled and [Application Default Credentials](https://cloud.google.com/docs/authentication/application-default-credentials) (e.g., `gcloud auth application-default login`)
 
 ## Using with Docker (Recommended)
 
@@ -55,7 +55,7 @@ claude mcp add-json mcp-gemini-grounded-search '{
     "server"
   ],
   "env": {
-    "GEMINI_MODEL_NAME": "gemini-3.8-flash",
+    "GEMINI_MODEL_NAME": "gemini-4-hydrogen",
     "GEMINI_THINKING_LEVEL": "LOW",
     "GEMINI_API_KEY": "<your-gemini-api-key>"
   }
@@ -91,6 +91,33 @@ make bin/mcp-gemini-grounded-search
 }
 ```
 
+## Vertex AI (Application Default Credentials)
+
+Instead of an API key, you can call Gemini on Vertex AI using Application Default Credentials (ADC). Location defaults to `global`.
+
+```bash
+gcloud auth application-default login
+GOOGLE_GENAI_USE_VERTEXAI=true GOOGLE_CLOUD_PROJECT=your-project \
+  ./bin/mcp-gemini-grounded-search server --config config.yml
+```
+
+Or pass flags directly:
+
+```bash
+./bin/mcp-gemini-grounded-search server --config config.yml --vertex --project your-project --location global
+```
+
+With Docker, mount your ADC file read-only and set `GOOGLE_APPLICATION_CREDENTIALS`:
+
+```bash
+docker run -i --rm \
+  -v "$HOME/.config/gcloud/application_default_credentials.json:/adc.json:ro" \
+  -e GOOGLE_APPLICATION_CREDENTIALS=/adc.json \
+  -e GOOGLE_GENAI_USE_VERTEXAI=true \
+  -e GOOGLE_CLOUD_PROJECT=your-project \
+  cnosuke/mcp-gemini-grounded-search:latest server
+```
+
 ## Streamable HTTP Mode
 
 The `httpserver` subcommand starts an HTTP server compatible with the MCP Streamable HTTP transport.
@@ -117,10 +144,13 @@ log: 'path/to/mcp-gemini-grounded-search.log'  # empty = no log output
 debug: false
 
 gemini:
-  api_key: ''                      # Set via GEMINI_API_KEY env var
-  model_name: 'gemini-3.8-flash'
+  api_key: ''                      # Set via GEMINI_API_KEY env var (ignored when use_vertex_ai is true)
+  use_vertex_ai: false             # Set via GOOGLE_GENAI_USE_VERTEXAI env var
+  project: ''                      # Google Cloud project ID (set via GOOGLE_CLOUD_PROJECT)
+  location: 'global'               # Vertex AI location (set via GOOGLE_CLOUD_LOCATION)
+  model_name: 'gemini-4-hydrogen'
   max_tokens: 5000
-  thinking_level: 'LOW'            # Gemini 3.x series: MINIMAL, LOW, MEDIUM, HIGH
+  thinking_level: 'LOW'            # Gemini 3.x and later: MINIMAL, LOW, MEDIUM, HIGH (Gemini 4 does not support MINIMAL)
   # thinking_budget: 0             # Gemini 2.5 series: token count (0 = disable thinking)
 
 http:
@@ -137,10 +167,13 @@ Configuration priority: **defaults → config.yml → environment variables**
 
 | Variable | Description |
 |----------|-------------|
-| `GEMINI_API_KEY` | Gemini API key (required) |
-| `GEMINI_MODEL_NAME` | Model name (default: `gemini-3.8-flash`) |
+| `GEMINI_API_KEY` | Gemini API key (required unless Vertex AI is enabled) |
+| `GOOGLE_GENAI_USE_VERTEXAI` | Enable Vertex AI backend with ADC (`true` / `false`) |
+| `GOOGLE_CLOUD_PROJECT` | Google Cloud project ID (required when Vertex AI is enabled) |
+| `GOOGLE_CLOUD_LOCATION` | Vertex AI location (default: `global`) |
+| `GEMINI_MODEL_NAME` | Model name (default: `gemini-4-hydrogen`) |
 | `GEMINI_MAX_TOKENS` | Max response tokens (default: 5000) |
-| `GEMINI_THINKING_LEVEL` | `MINIMAL` / `LOW` / `MEDIUM` / `HIGH` (Gemini 3.x) |
+| `GEMINI_THINKING_LEVEL` | `MINIMAL` / `LOW` / `MEDIUM` / `HIGH` (Gemini 3.x and later; Gemini 4 does not support `MINIMAL`) |
 | `GEMINI_THINKING_BUDGET` | Token budget for thinking (Gemini 2.5; integer required) |
 | `GEMINI_QUERY_TEMPLATE` | Custom query template (must contain `%s`) |
 | `HTTP_PORT` | HTTP server port (default: 8080) |
@@ -164,9 +197,12 @@ Configuration priority: **defaults → config.yml → environment variables**
 | `--config` | `-c` | Path to config file (default: `config.yml`) |
 | `--log` | `-l` | Log file path |
 | `--debug` | `-d` | Enable debug logging |
-| `--api-key` | `-k` | Gemini API key |
+| `--api-key` | `-k` | Gemini API key (cannot be used with Vertex AI) |
+| `--vertex` | | Use Gemini on Vertex AI with Application Default Credentials |
+| `--project` | | Google Cloud project ID for Vertex AI |
+| `--location` | | Vertex AI location (default: `global`) |
 | `--model` | `-m` | Gemini model name |
-| `--thinking-level` | | `MINIMAL` / `LOW` / `MEDIUM` / `HIGH` |
+| `--thinking-level` | | `MINIMAL` / `LOW` / `MEDIUM` / `HIGH` (Gemini 4 does not support `MINIMAL`) |
 
 ### `httpserver` subcommand (Streamable HTTP)
 
@@ -192,7 +228,7 @@ Performs a web search using the Gemini API and returns a grounded answer with so
 |-----------|------|----------|-------------|
 | `question` | string | Yes | Natural language question to search |
 | `max_token` | number | No | Max tokens for the response |
-| `thinking_level` | string | No | Override thinking level for this call |
+| `thinking_level` | string | No | Override thinking level for this call (`MINIMAL` is not supported on Gemini 4 models) |
 
 **Response:**
 

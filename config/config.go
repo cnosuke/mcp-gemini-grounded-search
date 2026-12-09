@@ -18,6 +18,9 @@ type Config struct {
 	Debug  bool   `koanf:"debug"`
 	Gemini struct {
 		APIKey         string `koanf:"api_key"`
+		UseVertexAI    bool   `koanf:"use_vertex_ai"`
+		Project        string `koanf:"project"`
+		Location       string `koanf:"location"`
 		ModelName      string `koanf:"model_name"`
 		MaxTokens      int    `koanf:"max_tokens"`
 		QueryTemplate  string `koanf:"query_template"`
@@ -37,7 +40,9 @@ func defaultValues() map[string]any {
 	return map[string]any{
 		"log":                    "",
 		"debug":                  false,
-		"gemini.model_name":      "gemini-3.8-flash",
+		"gemini.use_vertex_ai":   false,
+		"gemini.location":        "global",
+		"gemini.model_name":      "gemini-4-hydrogen",
 		"gemini.max_tokens":      5000,
 		"gemini.thinking_level":  "",
 		"http.port":              8080,
@@ -46,7 +51,7 @@ func defaultValues() map[string]any {
 	}
 }
 
-func envOverrides() map[string]any {
+func envOverrides() (map[string]any, error) {
 	m := map[string]any{}
 	if v := os.Getenv("LOG_PATH"); v != "" {
 		m["log"] = v
@@ -56,6 +61,19 @@ func envOverrides() map[string]any {
 	}
 	if v := os.Getenv("GEMINI_API_KEY"); v != "" {
 		m["gemini.api_key"] = v
+	}
+	if v := os.Getenv("GOOGLE_GENAI_USE_VERTEXAI"); v != "" {
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			return nil, fmt.Errorf("invalid GOOGLE_GENAI_USE_VERTEXAI %q: must be a boolean", v)
+		}
+		m["gemini.use_vertex_ai"] = b
+	}
+	if v := os.Getenv("GOOGLE_CLOUD_PROJECT"); v != "" {
+		m["gemini.project"] = v
+	}
+	if v := os.Getenv("GOOGLE_CLOUD_LOCATION"); v != "" {
+		m["gemini.location"] = v
 	}
 	if v := os.Getenv("GEMINI_MODEL_NAME"); v != "" {
 		m["gemini.model_name"] = v
@@ -90,7 +108,7 @@ func envOverrides() map[string]any {
 			m["http.heartbeat_seconds"] = n
 		}
 	}
-	return m
+	return m, nil
 }
 
 // LoadConfig - Load configuration file
@@ -105,7 +123,11 @@ func LoadConfig(path string) (*Config, error) {
 		return nil, err
 	}
 
-	if overrides := envOverrides(); len(overrides) > 0 {
+	overrides, err := envOverrides()
+	if err != nil {
+		return nil, err
+	}
+	if len(overrides) > 0 {
 		if err := k.Load(confmap.Provider(overrides, "."), nil); err != nil {
 			return nil, err
 		}

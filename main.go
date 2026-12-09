@@ -22,6 +22,31 @@ var (
 	Usage = "MCP server for Gemini grounded search"
 )
 
+func validateGeminiConfig(cfg *config.Config, hasCLIFlags bool) error {
+	if cfg.Gemini.UseVertexAI {
+		if cfg.Gemini.Project == "" {
+			if hasCLIFlags {
+				return fmt.Errorf("project is required for Vertex AI: set gemini.project in config.yml, or use the --project flag or the GOOGLE_CLOUD_PROJECT environment variable")
+			}
+			return fmt.Errorf("project is required for Vertex AI: set gemini.project in config.yml or the GOOGLE_CLOUD_PROJECT environment variable")
+		}
+		if cfg.Gemini.Location == "" {
+			if hasCLIFlags {
+				return fmt.Errorf("location is required for Vertex AI: set gemini.location in config.yml, or use the --location flag or the GOOGLE_CLOUD_LOCATION environment variable")
+			}
+			return fmt.Errorf("location is required for Vertex AI: set gemini.location in config.yml or the GOOGLE_CLOUD_LOCATION environment variable")
+		}
+		return nil
+	}
+	if cfg.Gemini.APIKey == "" {
+		if hasCLIFlags {
+			return fmt.Errorf("API key is required: set gemini.api_key in config.yml, use the --api-key flag or the GEMINI_API_KEY environment variable, or enable Vertex AI with --vertex")
+		}
+		return fmt.Errorf("API key is required: set gemini.api_key in config.yml or the GEMINI_API_KEY environment variable, or enable Vertex AI with gemini.use_vertex_ai / GOOGLE_GENAI_USE_VERTEXAI")
+	}
+	return nil
+}
+
 func main() {
 	app := &cli.Command{
 		Name:    Name,
@@ -54,8 +79,22 @@ func main() {
 					&cli.StringFlag{
 						Name:    "api-key",
 						Aliases: []string{"k"},
-						Usage:   "Gemini API key (overrides config file)",
-						Sources: cli.EnvVars("GEMINI_API_KEY"),
+						Usage:   "Gemini API key (overrides config file; can also be set via GEMINI_API_KEY)",
+					},
+					&cli.BoolFlag{
+						Name:    "vertex",
+						Usage:   "use Gemini on Vertex AI with Application Default Credentials instead of an API key (overrides config file)",
+						Sources: cli.EnvVars("GOOGLE_GENAI_USE_VERTEXAI"),
+					},
+					&cli.StringFlag{
+						Name:    "project",
+						Usage:   "Google Cloud project ID for Vertex AI (overrides config file)",
+						Sources: cli.EnvVars("GOOGLE_CLOUD_PROJECT"),
+					},
+					&cli.StringFlag{
+						Name:    "location",
+						Usage:   "Vertex AI location (default: global; overrides config file)",
+						Sources: cli.EnvVars("GOOGLE_CLOUD_LOCATION"),
 					},
 					&cli.StringFlag{
 						Name:    "model",
@@ -65,7 +104,7 @@ func main() {
 					},
 					&cli.StringFlag{
 						Name:    "thinking-level",
-						Usage:   "Gemini thinking level: MINIMAL, LOW, MEDIUM, HIGH (overrides config file)",
+						Usage:   "Gemini thinking level: MINIMAL, LOW, MEDIUM, HIGH (Gemini 4 models do not support MINIMAL; overrides config file)",
 						Sources: cli.EnvVars("GEMINI_THINKING_LEVEL"),
 					},
 				},
@@ -83,14 +122,26 @@ func main() {
 					if cmd.IsSet("api-key") {
 						cfg.Gemini.APIKey = cmd.String("api-key")
 					}
+					if cmd.IsSet("vertex") {
+						cfg.Gemini.UseVertexAI = cmd.Bool("vertex")
+					}
+					if cmd.IsSet("project") {
+						cfg.Gemini.Project = cmd.String("project")
+					}
+					if cmd.IsSet("location") {
+						cfg.Gemini.Location = cmd.String("location")
+					}
 					if cmd.IsSet("model") {
 						cfg.Gemini.ModelName = cmd.String("model")
 					}
 					if cmd.IsSet("thinking-level") {
 						cfg.Gemini.ThinkingLevel = cmd.String("thinking-level")
 					}
-					if cfg.Gemini.APIKey == "" {
-						return fmt.Errorf("API key is required: set gemini.api_key in config.yml, or use the --api-key flag or the GEMINI_API_KEY environment variable")
+					if cfg.Gemini.UseVertexAI && cmd.IsSet("api-key") {
+						return fmt.Errorf("--api-key cannot be used with Vertex AI (--vertex, GOOGLE_GENAI_USE_VERTEXAI, or gemini.use_vertex_ai), which authenticates with Application Default Credentials")
+					}
+					if err := validateGeminiConfig(cfg, true); err != nil {
+						return err
 					}
 					if err := logger.InitLogger(cfg.Debug, cfg.Log); err != nil {
 						return ierrors.Wrap(err, "failed to initialize logger")
@@ -115,8 +166,8 @@ func main() {
 					if err != nil {
 						return ierrors.Wrap(err, "failed to load configuration file")
 					}
-					if cfg.Gemini.APIKey == "" {
-						return fmt.Errorf("API key is required: set gemini.api_key in config.yml or the GEMINI_API_KEY environment variable")
+					if err := validateGeminiConfig(cfg, false); err != nil {
+						return err
 					}
 					if err := logger.InitLogger(cfg.Debug, cfg.Log); err != nil {
 						return ierrors.Wrap(err, "failed to initialize logger")
